@@ -19,6 +19,8 @@ from .serializers import (
     UpdateAnnotationSerializer
 )
 
+from .utils import convert_audio_to_wav, get_audio_duration
+
 # ═══════════════════════════════════════════════════════════════════
 # ENDPOINTS POUR LES TÂCHES (récupérer audio/texte depuis la BDD)
 # ═══════════════════════════════════════════════════════════════════
@@ -119,9 +121,7 @@ class CreateAudioToTextAnnotationView(APIView):
         user = request.user
         audio_sample_instance = None
 
-        # ─────────────────────────────────────────────────────────
         # CAS 1 : Annoter un audio existant
-        # ─────────────────────────────────────────────────────────
         if audio_sample_id:
             try:
                 audio_sample_instance = AudioSample.objects.get(pk=audio_sample_id)
@@ -137,7 +137,6 @@ class CreateAudioToTextAnnotationView(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-            # Créer l'annotation
             annotation = Annotation.objects.create(
                 user=user,
                 audio_sample=audio_sample_instance,
@@ -151,30 +150,30 @@ class CreateAudioToTextAnnotationView(APIView):
                 'annotation': AnnotationSerializer(annotation).data
             }, status=status.HTTP_201_CREATED)
 
-        # ─────────────────────────────────────────────────────────
         # CAS 2 & 3 : Nouvel audio uploadé
-        # ─────────────────────────────────────────────────────────
         if audio_file:
-            # Détecter la durée de l'audio (optionnel, nécessite librosa ou pydub)
-            # Pour l'instant on met une durée par défaut
-            duration = self._calculate_audio_duration(audio_file)
+            # ✅ CONVERTIR EN WAV
+            wav_file = convert_audio_to_wav(audio_file)
+            
+            # ✅ CALCULER LA DURÉE
+            duration = get_audio_duration(audio_file)
 
             # Créer un nouvel AudioSample
             new_audio_sample = AudioSample.objects.create(
-                file_path=audio_file,
+                file_path=wav_file,  # ← Maintenant c'est un fichier WAV
                 duration=duration,
                 language='tamazight',
-                accent=user.accent  # Hérite l'accent de l'utilisateur
+                accent=user.accent
             )
 
-            # ── CAS 3 : Pas d'annotation fournie → on stocke juste l'audio ──
+            # CAS 3 : Pas d'annotation fournie
             if not annotated_text:
                 return Response({
-                    'message': 'Audio enregistré avec succès dans la base de données.',
+                    'message': 'Audio enregistré avec succès dans la base de données (format WAV).',
                     'audio_sample': AudioSampleSerializer(new_audio_sample).data
                 }, status=status.HTTP_201_CREATED)
 
-            # ── CAS 2 : Annotation fournie → on crée l'annotation ──
+            # CAS 2 : Annotation fournie
             annotation = Annotation.objects.create(
                 user=user,
                 audio_sample=new_audio_sample,
@@ -184,22 +183,9 @@ class CreateAudioToTextAnnotationView(APIView):
             )
 
             return Response({
-                'message': 'Audio uploadé et annoté avec succès.',
+                'message': 'Audio uploadé et annoté avec succès (converti en WAV).',
                 'annotation': AnnotationSerializer(annotation).data
             }, status=status.HTTP_201_CREATED)
-
-    def _calculate_audio_duration(self, audio_file):
-        """
-        Calcule la durée de l'audio en secondes.
-        Pour l'instant retourne une valeur par défaut.
-        TODO : Implémenter avec pydub ou librosa en Phase 3.
-        """
-        # Placeholder : retourne 10 secondes par défaut
-        # En production, utilise :
-        # from pydub import AudioSegment
-        # audio = AudioSegment.from_file(audio_file)
-        # return len(audio) / 1000.0  # Convertir ms → secondes
-        return 10.0
 
 
 class CreateTextToAudioAnnotationView(APIView):
@@ -234,9 +220,7 @@ class CreateTextToAudioAnnotationView(APIView):
         user = request.user
         text_sample_instance = None
 
-        # ─────────────────────────────────────────────────────────
         # CAS 1 : Annoter un texte existant
-        # ─────────────────────────────────────────────────────────
         if text_sample_id:
             try:
                 text_sample_instance = TextSample.objects.get(pk=text_sample_id)
@@ -246,27 +230,27 @@ class CreateTextToAudioAnnotationView(APIView):
                     status=status.HTTP_404_NOT_FOUND
                 )
 
-        # ─────────────────────────────────────────────────────────
-        # CAS 2 : Texte personnalisé fourni par l'utilisateur
-        # ─────────────────────────────────────────────────────────
+        # CAS 2 : Texte personnalisé
         elif custom_text:
-            # Créer un nouveau TextSample avec le texte fourni
             text_sample_instance = TextSample.objects.create(
                 content=custom_text,
                 language='arabic'
             )
 
+        # ✅ CONVERTIR L'AUDIO EN WAV
+        wav_file = convert_audio_to_wav(audio_file)
+
         # Créer l'annotation
         annotation = Annotation.objects.create(
             user=user,
             text_sample=text_sample_instance,
-            annotated_audio=audio_file,
+            annotated_audio=wav_file,  # ← Maintenant c'est un fichier WAV
             annotation_type='text_to_audio',
             time_spent=time_spent
         )
 
         return Response({
-            'message': 'Annotation texte→audio créée avec succès.',
+            'message': 'Annotation texte→audio créée avec succès (audio converti en WAV).',
             'annotation': AnnotationSerializer(annotation).data
         }, status=status.HTTP_201_CREATED)
 
