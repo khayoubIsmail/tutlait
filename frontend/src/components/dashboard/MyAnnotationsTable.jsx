@@ -186,7 +186,7 @@
 import React, { useState } from 'react';
 import { FiEdit2, FiTrash2, FiChevronDown } from 'react-icons/fi';
 
-const MyAnnotationsTable = ({ annotations, onEdit, onDelete }) => {
+const MyAnnotationsTable = ({ annotations, onDelete }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
@@ -278,12 +278,12 @@ const MyAnnotationsTable = ({ annotations, onEdit, onDelete }) => {
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           <div className="flex gap-2">
-                            <button
+                            {/* <button
                               onClick={() => onEdit(annotation)}
                               className="p-1 text-gray-400 hover:text-accent"
                             >
                               <FiEdit2 className="w-4 h-4" />
-                            </button>
+                            </button> */}
                             <button
                               onClick={() => onDelete(annotation)}
                               className="p-1 text-gray-400 hover:text-red-600"
