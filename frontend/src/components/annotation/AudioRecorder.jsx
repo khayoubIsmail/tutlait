@@ -1,6 +1,6 @@
 // frontend/src/components/annotation/AudioRecorder.jsx
 import React from 'react';
-import { FiMic, FiSquare } from 'react-icons/fi';
+import { FiMic, FiSquare, FiAlertCircle } from 'react-icons/fi';
 import useAudioRecorder from '../../hooks/useAudioRecorder';
 import Timer from './Timer';
 import Button from '../common/Button';
@@ -11,6 +11,7 @@ const AudioRecorder = ({ onRecordingComplete }) => {
     recordingTime,
     audioBlob,
     audioUrl,
+    hasReachedLimit, // ← NOUVEAU
     startRecording,
     stopRecording,
     resetRecording,
@@ -29,6 +30,21 @@ const AudioRecorder = ({ onRecordingComplete }) => {
 
   return (
     <div className="space-y-4">
+      {/* ✅ NOTIFICATION SI LIMITE ATTEINTE */}
+      {hasReachedLimit && !isRecording && (
+        <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 flex items-start gap-3">
+          <FiAlertCircle className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-medium text-orange-900">
+              Enregistrement limité à 30 secondes
+            </p>
+            <p className="text-sm text-orange-700 mt-1">
+              L'enregistrement a été automatiquement arrêté. Vous pouvez utiliser cet audio ou réenregistrer.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Boutons d'enregistrement */}
       <div className="flex items-center gap-3">
         {!isRecording && !audioBlob && (
@@ -54,6 +70,10 @@ const AudioRecorder = ({ onRecordingComplete }) => {
               <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
               <span className="text-sm text-red-700">Enregistrement en cours</span>
               <Timer seconds={recordingTime} />
+              {/* ✅ INDICATEUR VISUEL DU TEMPS RESTANT */}
+              <span className="text-xs text-red-600 ml-2">
+                ({30 - recordingTime}s restantes)
+              </span>
             </div>
           </>
         )}
