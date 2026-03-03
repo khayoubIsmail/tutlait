@@ -53,8 +53,8 @@ const Register = () => {
       newErrors.age = 'Âge invalide (16-100 ans)';
     }
     if (!formData.region) newErrors.region = 'La région est requise';
-    if (!formData.etablissement.trim())
-      newErrors.etablissement = "L'établissement est requis";
+    // if (!formData.etablissement.trim())
+    //   newErrors.etablissement = "L'établissement est requis";
     if (!formData.accent) newErrors.accent = "L'accent est requis";
     if (!formData.password) {
       newErrors.password = 'Le mot de passe est requis';
@@ -194,7 +194,7 @@ const Register = () => {
           value={formData.etablissement}
           onChange={handleChange}
           placeholder="Université, école, entreprise..."
-          required
+          required={false}
           error={errors.etablissement}
         />
 

@@ -36,8 +36,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        'primary': '#1E5F74',
-        'primary-dark': '#153E4F',
+        // 'primary': '#1E5F74',
+        'primary': '#183c52' ,
+        // 'primary-dark': '#153E4F',
+        'primary-dark': '#183c52',
         'accent': '#0EA5E9',
         'accent-hover': '#0284C7',
       },

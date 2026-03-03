@@ -46,7 +46,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     email        = models.EmailField(unique=True, verbose_name="Email")
     age          = models.PositiveIntegerField(verbose_name="Âge")
     region       = models.CharField(max_length=150, verbose_name="Région")
-    etablissement = models.CharField(max_length=200, verbose_name="Établissement")
+    etablissement = models.CharField(max_length=200, blank=True, null=True, verbose_name="Établissement")
 
     # ── Champs spécifiques à la plateforme ────────────────────────
     accent = models.CharField(
@@ -74,7 +74,9 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     objects = CustomUserManager()
 
     USERNAME_FIELD  = 'email'     # Login par email
+    # REQUIRED_FIELDS = ['nom', 'prenom', 'age', 'region', 'accent']
     REQUIRED_FIELDS = ['nom', 'prenom', 'age', 'region', 'etablissement', 'accent']
+
 
     class Meta:
         verbose_name = "Utilisateur"
