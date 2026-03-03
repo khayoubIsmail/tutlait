@@ -1,43 +1,3 @@
-// // frontend/src/App.jsx
-// import React from 'react';
-// import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-// import ProtectedRoute from './components/ProtectedRoute';
-// import Login from './pages/auth/Login';
-// import Register from './pages/auth/Register';
-// import Dashboard from './pages/Dashboard';
-// import NotFound from './pages/NotFound';
-
-// function App() {
-//   return (
-//     <BrowserRouter>
-//       <Routes>
-//         {/* Redirection */}
-//         <Route path="/" element={<Navigate to="/login" replace />} />
-
-//         {/* Auth */}
-//         <Route path="/login" element={<Login />} />
-//         <Route path="/register" element={<Register />} />
-
-//         {/* Dashboard */}
-//         <Route
-//           path="/dashboard"
-//           element={
-//             <ProtectedRoute>
-//               <Dashboard />
-//             </ProtectedRoute>
-//           }
-//         />
-
-//         {/* 404 */}
-//         <Route path="*" element={<NotFound />} />
-//       </Routes>
-//     </BrowserRouter>
-//   );
-// }
-
-// export default App;
-
-
 // frontend/src/App.jsx
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
@@ -47,6 +7,7 @@ import Register from './pages/auth/Register';
 import Dashboard from './pages/Dashboard';
 import TextToAudio from './pages/TextToAudio';
 import AudioToText from './pages/AudioToText';
+import Guide from './pages/Guide';
 import NotFound from './pages/NotFound';
 
 function App() {
@@ -84,7 +45,14 @@ function App() {
             </ProtectedRoute>
           }
         />
-
+        <Route
+          path="/guide"
+          element={
+            <ProtectedRoute>
+              <Guide />
+            </ProtectedRoute>
+          }
+        />
         {/* 404 */}
         <Route path="*" element={<NotFound />} />
       </Routes>
@@ -93,3 +61,5 @@ function App() {
 }
 
 export default App;
+
+

@@ -96,20 +96,6 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 # MODÈLES POUR LES DONNÉES D'ANNOTATION
 # ─────────────────────────────────────────────────────────────────────
 
-# class AudioSample(models.Model):
-#     """Fichier audio source en Tamazight (pré-chargé dans la BDD pour annotation)."""
-
-#     file_path  = models.FileField(upload_to='audio_samples/', verbose_name="Fichier audio")
-#     duration   = models.FloatField(verbose_name="Durée (secondes)")
-#     language   = models.CharField(max_length=50, default='tamazight', verbose_name="Langue")
-#     created_at = models.DateTimeField(auto_now_add=True)
-
-#     class Meta:
-#         verbose_name = "Échantillon Audio"
-#         verbose_name_plural = "Échantillons Audio"
-
-#     def __str__(self):
-#         return f"Audio #{self.pk} — {self.duration}s ({self.language})"
 class AudioSample(models.Model):
     """Fichier audio source en Tamazight (pré-chargé dans la BDD pour annotation)."""
 
@@ -216,3 +202,37 @@ class Annotation(models.Model):
         CustomUser.objects.filter(pk=self.user.pk).update(
             total_annotation_time=total
         )
+
+
+
+class DeletionReasonChoices(models.TextChoices):
+    CONFIDENTIAL = 'confidential', 'Informations confidentielles'
+    ERROR = 'error', 'Annotation incorrecte'
+
+
+class DeletionRequest(models.Model):
+    """Demande de suppression d'annotation par un utilisateur."""
+    
+    annotation = models.ForeignKey(
+        Annotation,
+        on_delete=models.CASCADE,
+        related_name='deletion_requests'
+    )
+    user = models.ForeignKey(
+        CustomUser,
+        on_delete=models.CASCADE
+    )
+    reason = models.CharField(
+        max_length=20,
+        choices=DeletionReasonChoices.choices
+    )
+    details = models.TextField(
+        blank=True,
+        verbose_name="Détails supplémentaires"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_approved = models.BooleanField(default=False)
+    
+    class Meta:
+        verbose_name = "Demande de suppression"
+        verbose_name_plural = "Demandes de suppression"

@@ -317,3 +317,42 @@ class AnnotationDetailView(APIView):
             {'message': 'Annotation supprimée avec succès.'},
             status=status.HTTP_200_OK
         )
+    
+
+class RequestAnnotationDeletionView(APIView):
+    """Demander la suppression d'une annotation."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, annotation_id):
+        try:
+            annotation = Annotation.objects.get(pk=annotation_id, user=request.user)
+        except Annotation.DoesNotExist:
+            return Response(
+                {'error': 'Annotation introuvable.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        reason = request.data.get('reason')
+        details = request.data.get('details', '')
+        
+        if reason not in ['confidential', 'error']:
+            return Response(
+                {'error': 'Raison invalide.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Créer la demande
+        DeletionRequest.objects.create(
+            annotation=annotation,
+            user=request.user,
+            reason=reason,
+            details=details
+        )
+        
+        # Marquer l'annotation comme "en attente de suppression"
+        # (tu peux ajouter un champ `deletion_pending` au modèle Annotation)
+        
+        return Response(
+            {'message': 'Demande de suppression envoyée à l\'administrateur.'},
+            status=status.HTTP_200_OK
+        )
