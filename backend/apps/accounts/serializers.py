@@ -2,38 +2,47 @@
 from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
 from .models import CustomUser
+from django.core.exceptions import ValidationError
 
 
 # class RegisterSerializer(serializers.ModelSerializer):
-#     """Serializer pour l'inscription d'un nouvel utilisateur."""
-
-#     password         = serializers.CharField(write_only=True, required=True,
-#                                               validators=[validate_password])
-#     confirm_password = serializers.CharField(write_only=True, required=True)
+#     password = serializers.CharField(write_only=True, min_length=8)
+#     confirm_password = serializers.CharField(write_only=True)
 
 #     class Meta:
-#         model  = CustomUser
+#         model = CustomUser
 #         fields = [
-#             'nom', 'prenom', 'email', 'age',
-#             'region', 'etablissement', 'accent',
-#             'annotation_mode', 'password', 'confirm_password'
+#             'email', 'nom', 'prenom', 'age', 'region',
+#             'etablissement',  # ✅ Pas dans required
+#             'accent', 'password', 'confirm_password'
 #         ]
 
-#     def validate(self, attrs):
-#         """Vérifie que les deux mots de passe correspondent."""
-#         if attrs['password'] != attrs['confirm_password']:
+#     def validate(self, data):
+#         if data['password'] != data['confirm_password']:
 #             raise serializers.ValidationError(
 #                 {"confirm_password": "Les mots de passe ne correspondent pas."}
 #             )
-#         return attrs
+#         return data
 
 #     def create(self, validated_data):
-#         """Crée l'utilisateur avec le mot de passe haché."""
 #         validated_data.pop('confirm_password')
-#         user = CustomUser.objects.create_user(**validated_data)
+        
+#         # ✅ Établissement peut être vide
+#         etablissement = validated_data.get('etablissement', '')
+        
+#         user = CustomUser.objects.create_user(
+#             email=validated_data['email'],
+#             nom=validated_data['nom'],
+#             prenom=validated_data['prenom'],
+#             age=validated_data['age'],
+#             region=validated_data['region'],
+#             etablissement=etablissement,  # ✅ Peut être vide
+#             accent=validated_data['accent'],
+#             password=validated_data['password'],
+#         )
+        
 #         return user
 
-# backend/apps/accounts/serializers.py
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
     confirm_password = serializers.CharField(write_only=True)
@@ -42,22 +51,48 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = CustomUser
         fields = [
             'email', 'nom', 'prenom', 'age', 'region',
-            'etablissement',  # ✅ Pas dans required
-            'accent', 'password', 'confirm_password'
+            'etablissement', 'accent', 'password', 'confirm_password'
         ]
 
-    def validate(self, data):
-        if data['password'] != data['confirm_password']:
+    def validate_email(self, value):
+        """Vérifier que l'email n'existe pas déjà."""
+        if CustomUser.objects.filter(email=value).exists():
             raise serializers.ValidationError(
-                {"confirm_password": "Les mots de passe ne correspondent pas."}
+                "Un compte avec cet email existe déjà."
             )
+        return value
+
+    def validate_password(self, value):
+        """Valider la force du mot de passe."""
+        if len(value) < 8:
+            raise serializers.ValidationError(
+                "Le mot de passe doit contenir au moins 8 caractères."
+            )
+        
+        # Vérifier la complexité
+        if value.isdigit():
+            raise serializers.ValidationError(
+                "Le mot de passe ne peut pas être entièrement numérique."
+            )
+        
+        if value.lower() == value:
+            raise serializers.ValidationError(
+                "Le mot de passe doit contenir au moins une majuscule."
+            )
+        
+        return value
+
+    def validate(self, data):
+        """Validation croisée."""
+        if data['password'] != data['confirm_password']:
+            raise serializers.ValidationError({
+                "confirm_password": "Les mots de passe ne correspondent pas."
+            })
         return data
 
     def create(self, validated_data):
+        """Créer l'utilisateur."""
         validated_data.pop('confirm_password')
-        
-        # ✅ Établissement peut être vide
-        etablissement = validated_data.get('etablissement', '')
         
         user = CustomUser.objects.create_user(
             email=validated_data['email'],
@@ -65,10 +100,14 @@ class RegisterSerializer(serializers.ModelSerializer):
             prenom=validated_data['prenom'],
             age=validated_data['age'],
             region=validated_data['region'],
-            etablissement=etablissement,  # ✅ Peut être vide
+            etablissement=validated_data.get('etablissement', ''),
             accent=validated_data['accent'],
             password=validated_data['password'],
         )
+        
+        # ✅ Utilisateur créé mais pas actif tant que l'email n'est pas vérifié
+        user.is_active = False
+        user.save()
         
         return user
 

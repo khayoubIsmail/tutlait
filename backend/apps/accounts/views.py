@@ -10,15 +10,47 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
 from django.contrib.auth import authenticate
 
+from .utils import send_verification_email
+from .utils import is_verification_token_valid
+
 from .models import CustomUser
 from .serializers import RegisterSerializer, UserProfileSerializer, ChangePasswordSerializer
+
+from django.core.mail import send_mail
+from django.conf import settings
+import secrets
+
+# class RegisterView(APIView):
+#     permission_classes = [AllowAny]
+
+#     def post(self, request):
+#         serializer = RegisterSerializer(data=request.data)
+
+#         if serializer.is_valid():
+#             user = serializer.save()
+            
+#             # ✅ ENVOYER L'EMAIL DE VÉRIFICATION
+#             try:
+#                 send_verification_email(user)
+#             except Exception as e:
+#                 # Si l'envoi échoue, log l'erreur mais ne bloque pas l'inscription
+#                 print(f"Erreur envoi email: {e}")
+            
+#             # NE PAS générer de tokens tout de suite
+#             # L'utilisateur doit d'abord vérifier son email
+            
+#             return Response({
+#                 'message': 'Compte créé avec succès. Veuillez vérifier votre email pour activer votre compte.',
+#                 'email': user.email,
+#             }, status=status.HTTP_201_CREATED)
+
+#         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class RegisterView(APIView):
     """
-    POST /api/auth/register
+    POST /api/auth/register/
     Inscription d'un nouvel utilisateur.
-    Accessible sans authentification.
     """
     permission_classes = [AllowAny]
 
@@ -26,23 +58,107 @@ class RegisterView(APIView):
         serializer = RegisterSerializer(data=request.data)
 
         if serializer.is_valid():
-            user = serializer.save()
+            try:
+                user = serializer.save()
+                
+                # ✅ ENVOYER L'EMAIL DE VÉRIFICATION
+                try:
+                    send_verification_email(user)
+                    email_sent = True
+                except Exception as e:
+                    print(f"Erreur envoi email: {e}")
+                    email_sent = False
+                
+                # ✅ RETOURNER UN MESSAGE DE SUCCÈS (pas de tokens)
+                return Response({
+                    'message': 'Compte créé avec succès. Un email de vérification a été envoyé.',
+                    'email': user.email,
+                    'email_sent': email_sent,
+                }, status=status.HTTP_201_CREATED)
+                
+            except Exception as e:
+                # Erreur lors de la création
+                return Response(
+                    {'error': f'Erreur lors de la création du compte: {str(e)}'},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                )
 
-            # Générer les tokens JWT immédiatement après inscription
-            refresh = RefreshToken.for_user(user)
-            access  = str(refresh.access_token)
-
-            return Response({
-                'message': 'Compte créé avec succès.',
-                'user': UserProfileSerializer(user).data,
-                'tokens': {
-                    'access':  access,
-                    'refresh': str(refresh),
-                }
-            }, status=status.HTTP_201_CREATED)
-
+        # ✅ RETOURNER LES ERREURS SPÉCIFIQUES PAR CHAMP
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+class VerifyEmailView(APIView):
+    """
+    GET /api/auth/verify-email/<token>
+    Vérifie l'email de l'utilisateur via le token.
+    """
+    permission_classes = [AllowAny]
+
+    def get(self, request, token):
+        try:
+            user = CustomUser.objects.get(verification_token=token)
+            
+            # Vérifier si le token est encore valide
+            if not is_verification_token_valid(user):
+                return Response(
+                    {'error': 'Le lien de vérification a expiré. Veuillez demander un nouveau lien.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            # Vérifier l'email
+            user.email_verified = True
+            user.is_active = True  # Activer le compte
+            user.verification_token = None  # Supprimer le token
+            user.save()
+            
+            # Générer les tokens JWT
+            refresh = RefreshToken.for_user(user)
+            
+            return Response({
+                'message': 'Email vérifié avec succès ! Vous pouvez maintenant vous connecter.',
+                'tokens': {
+                    'access': str(refresh.access_token),
+                    'refresh': str(refresh),
+                }
+            }, status=status.HTTP_200_OK)
+            
+        except CustomUser.DoesNotExist:
+            return Response(
+                {'error': 'Lien de vérification invalide.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class ResendVerificationEmailView(APIView):
+    """
+    POST /api/auth/resend-verification
+    Renvoie un email de vérification.
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = request.data.get('email')
+        
+        try:
+            user = CustomUser.objects.get(email=email)
+            
+            if user.email_verified:
+                return Response(
+                    {'message': 'Cet email est déjà vérifié.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            send_verification_email(user)
+            
+            return Response(
+                {'message': 'Email de vérification renvoyé avec succès.'},
+                status=status.HTTP_200_OK
+            )
+            
+        except CustomUser.DoesNotExist:
+            return Response(
+                {'error': 'Aucun compte trouvé avec cet email.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
 
 class LoginView(APIView):
     """
@@ -174,3 +290,127 @@ class ChangePasswordView(APIView):
             )
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+
+class ForgotPasswordView(APIView):
+    """
+    POST /api/auth/forgot-password/
+    Envoie un email de réinitialisation.
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = request.data.get('email')
+        
+        try:
+            user = CustomUser.objects.get(email=email)
+        except CustomUser.DoesNotExist:
+            # Ne pas révéler si l'email existe ou non (sécurité)
+            return Response(
+                {'message': 'Si cet email existe, un lien de réinitialisation a été envoyé.'},
+                status=status.HTTP_200_OK
+            )
+        
+        # Générer un token
+        token = secrets.token_urlsafe(32)
+        user.verification_token = token
+        user.verification_token_created = timezone.now()
+        user.save()
+        
+        # Envoyer l'email
+        reset_link = f"{settings.FRONTEND_URL}/reset-password/{token}"
+        
+        subject = "Réinitialisation de votre mot de passe — ASR Annotation"
+        message = f"""
+Bonjour {user.get_full_name()},
+
+Vous avez demandé la réinitialisation de votre mot de passe.
+
+Cliquez sur le lien ci-dessous pour réinitialiser votre mot de passe :
+{reset_link}
+
+Ce lien est valide pendant 1 heure.
+
+Si vous n'avez pas fait cette demande, ignorez cet email.
+
+Cordialement,
+L'équipe ASR Annotation
+        """
+        
+        try:
+            send_mail(
+                subject,
+                message,
+                settings.DEFAULT_FROM_EMAIL,
+                [user.email],
+                fail_silently=False,
+            )
+        except Exception as e:
+            print(f"Erreur envoi email: {e}")
+        
+        return Response(
+            {'message': 'Si cet email existe, un lien de réinitialisation a été envoyé.'},
+            status=status.HTTP_200_OK
+        )
+
+
+class ResetPasswordView(APIView):
+    """
+    POST /api/auth/reset-password/<token>/
+    Réinitialise le mot de passe.
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request, token):
+        new_password = request.data.get('password')
+        confirm_password = request.data.get('confirm_password')
+        
+        if not new_password or not confirm_password:
+            return Response(
+                {'error': 'Les deux mots de passe sont requis.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        if new_password != confirm_password:
+            return Response(
+                {'error': 'Les mots de passe ne correspondent pas.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        if len(new_password) < 8:
+            return Response(
+                {'error': 'Le mot de passe doit contenir au moins 8 caractères.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            user = CustomUser.objects.get(verification_token=token)
+        except CustomUser.DoesNotExist:
+            return Response(
+                {'error': 'Lien de réinitialisation invalide.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        # Vérifier si le token est encore valide (1 heure)
+        if not user.verification_token_created:
+            return Response(
+                {'error': 'Lien de réinitialisation invalide.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        expiration_time = user.verification_token_created + timedelta(hours=1)
+        if timezone.now() > expiration_time:
+            return Response(
+                {'error': 'Le lien de réinitialisation a expiré.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Changer le mot de passe
+        user.set_password(new_password)
+        user.verification_token = None
+        user.save()
+        
+        return Response(
+            {'message': 'Mot de passe réinitialisé avec succès.'},
+            status=status.HTTP_200_OK
+        )

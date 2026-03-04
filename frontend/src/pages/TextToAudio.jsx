@@ -212,6 +212,7 @@ import AudioUploader from '../components/annotation/AudioUploader';
 import Button from '../components/common/Button';
 import { annotationAPI } from '../services/api';
 import Timer from '../components/annotation/Timer';
+import toast from 'react-hot-toast';
 
 const TextToAudio = () => {
   const [mode, setMode] = useState('task'); // 'task' ou 'custom'
@@ -223,7 +224,19 @@ const TextToAudio = () => {
   const [recordingTime, setRecordingTime] = useState(0);
   const [loading, setLoading] = useState(false);
 
-  // Récupérer une tâche depuis la BDD
+//   // Récupérer une tâche depuis la BDD
+//   const fetchTask = async () => {
+//     setLoading(true);
+//     try {
+//       const response = await annotationAPI.getTextTask();
+//       setTaskText(response.data.text_sample);
+//       setMode('task');
+//     } catch (error) {
+//       alert('Erreur lors du chargement de la tâche');
+//     } finally {
+//       setLoading(false);
+//     }
+//   };
   const fetchTask = async () => {
     setLoading(true);
     try {
@@ -231,7 +244,7 @@ const TextToAudio = () => {
       setTaskText(response.data.text_sample);
       setMode('task');
     } catch (error) {
-      alert('Erreur lors du chargement de la tâche');
+      toast.error('Erreur lors du chargement de la tâche');
     } finally {
       setLoading(false);
     }
@@ -275,9 +288,34 @@ const TextToAudio = () => {
     formData.append('time_spent', recordingTime || 60);
 
     setLoading(true);
+    // try {
+    //   await annotationAPI.createTextToAudio(formData);
+    //   alert('Annotation enregistrée avec succès !');
+
+    //   // Réinitialiser
+    //   setAudioBlob(null);
+    //   setAudioUrl(null);
+    //   setRecordingTime(0);
+
+    //   if (mode === 'task') {
+    //     fetchTask();
+    //   } else {
+    //     setCustomText('');
+    //   }
+    // } catch (error) {
+    //   alert('Erreur lors de l\'enregistrement');
+    //   console.error(error);
+    // } finally {
+    //   setLoading(false);
+    // }
     try {
       await annotationAPI.createTextToAudio(formData);
-      alert('Annotation enregistrée avec succès !');
+      
+      // ✅ TOAST DE SUCCÈS
+      toast.success('✅ Annotation enregistrée avec succès !', {
+        duration: 3000,
+        icon: '🎉',
+      });
 
       // Réinitialiser
       setAudioBlob(null);
@@ -290,11 +328,15 @@ const TextToAudio = () => {
         setCustomText('');
       }
     } catch (error) {
-      alert('Erreur lors de l\'enregistrement');
+      // ✅ TOAST D'ERREUR
+      toast.error('❌ Erreur lors de l\'enregistrement', {
+        duration: 4000,
+      });
       console.error(error);
     } finally {
       setLoading(false);
     }
+    
   };
 
   return (

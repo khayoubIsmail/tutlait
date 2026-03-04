@@ -76,6 +76,23 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     USERNAME_FIELD  = 'email'     # Login par email
     # REQUIRED_FIELDS = ['nom', 'prenom', 'age', 'region', 'accent']
     REQUIRED_FIELDS = ['nom', 'prenom', 'age', 'region', 'etablissement', 'accent']
+    
+    #--- CHAMPS VERIFICATION D'EMAIL -------------------------------------------
+    email_verified = models.BooleanField(
+        default=False,
+        verbose_name="Email vérifié"
+    )
+    verification_token = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Token de vérification"
+    )
+    verification_token_created = models.DateTimeField(
+        blank=True,
+        null=True,
+        verbose_name="Date création token"
+    )
 
 
     class Meta:
@@ -92,6 +109,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     def get_annotation_time_hours(self):
         """Retourne le temps d'annotation en heures (arrondi à 2 décimales)."""
         return round(self.total_annotation_time / 3600, 2)
+
 
 
 # ─────────────────────────────────────────────────────────────────────

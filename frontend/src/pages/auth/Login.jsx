@@ -103,6 +103,16 @@ const Login = () => {
           Se connecter
         </Button>
 
+        {/* Bouton de recuperation de mot de passe */}
+        <div className="text-center">
+          <Link
+            to="/forgot-password"
+            className="text-sm text-accent hover:text-accent-hover transition-colors"
+          >
+            Mot de passe oublié ?
+          </Link>
+        </div>
+
         {/* Lien vers inscription */}
         <p className="text-center text-gray-600">
           Vous n'avez pas de compte ?{' '}
