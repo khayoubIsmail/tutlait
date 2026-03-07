@@ -136,11 +136,11 @@ const AudioToText = () => {
 
               <AudioPlayer
                 audioUrl={`http://127.0.0.1:8000${taskAudio.file_path}`}
-                metadata={{
-                  id: taskAudio.id,
-                  accent: taskAudio.accent,
-                  duration: taskAudio.duration,
-                }}
+                // metadata={{
+                //   id: taskAudio.id,
+                //   accent: taskAudio.accent,
+                //   duration: taskAudio.duration,
+                // }}
               />
 
               <div className="mt-6">

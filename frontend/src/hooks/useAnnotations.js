@@ -51,11 +51,29 @@ const useAnnotations = () => {
     fetchData();
   }, []);
 
+  // ✅ NOUVELLE FONCTION : Demander la suppression
+  const requestDeletion = async (annotationId, reason, details) => {
+    try {
+      await annotationAPI.requestDeletion(annotationId, { reason, details });
+      
+      // Pas de refresh car l'annotation n'est pas supprimée
+      // L'utilisateur la voit toujours jusqu'à validation admin
+      
+      return { success: true };
+    } catch (err) {
+      return { 
+        success: false, 
+        error: err.response?.data?.error || 'Erreur lors de la demande'
+      };
+    }
+  };
+
   return {
     stats,
     leaderboard,
     loading,
     error,
+    requestDeletion,
     updateAnnotation,
     deleteAnnotation,
     refresh: fetchData,

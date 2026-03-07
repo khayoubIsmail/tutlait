@@ -116,6 +116,10 @@ export const annotationAPI = {
 
   // Supprimer une annotation
   deleteAnnotation: (id) => api.delete(`/annotations/${id}/`),
+
+  // NOUVELLE MÉTHODE requestDeletion
+  requestDeletion: (annotationId, data) =>
+    api.post(`/annotations/${annotationId}/request-deletion/`, data),
 };
 
 // ═══════════════════════════════════════════════════════════════════

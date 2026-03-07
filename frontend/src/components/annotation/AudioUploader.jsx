@@ -3,37 +3,6 @@ import React, { useState } from 'react';
 import { FiUpload, FiX } from 'react-icons/fi';
 import Button from '../common/Button';
 
-// const AudioUploader = ({ onFileSelect }) => {
-//   const [selectedFile, setSelectedFile] = useState(null);
-//   const [audioUrl, setAudioUrl] = useState(null);
-
-//   const handleFileChange = (e) => {
-//     const file = e.target.files[0];
-//     if (file) {
-//       // Vérifier que c'est un fichier audio
-//       if (!file.type.startsWith('audio/')) {
-//         alert('Veuillez sélectionner un fichier audio valide.');
-//         return;
-//       }
-
-//       setSelectedFile(file);
-//       const url = URL.createObjectURL(file);
-//       setAudioUrl(url);
-//     }
-//   };
-
-//   const handleRemove = () => {
-//     setSelectedFile(null);
-//     setAudioUrl(null);
-//   };
-
-//   const handleConfirm = () => {
-//     if (selectedFile) {
-//       onFileSelect(selectedFile, audioUrl);
-//       setSelectedFile(null);
-//       setAudioUrl(null);
-//     }
-//   };
 const AudioUploader = ({ onFileSelect }) => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [audioUrl, setAudioUrl] = useState(null);
@@ -54,7 +23,7 @@ const AudioUploader = ({ onFileSelect }) => {
 
     audio.onloadedmetadata = () => {
       if (audio.duration > 30) {
-        alert("L'audio ne doit pas dépasser 30 secondes.");
+        alert("L'audio ne doit pas dépasser 30 secondes!");
         setSelectedFile(null);
         setAudioUrl(null);
         URL.revokeObjectURL(tempUrl);

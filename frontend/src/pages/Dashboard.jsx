@@ -9,6 +9,8 @@ import EditAnnotationModal from '../components/dashboard/EditAnnotationModal';
 import DeleteConfirmModal from '../components/dashboard/DeleteConfirmModal';
 import useAnnotations from '../hooks/useAnnotations';
 import useAuthStore from '../store/authStore';
+import toast from 'react-hot-toast';
+
 
 const Dashboard = () => {
   const { user } = useAuthStore();
@@ -18,7 +20,8 @@ const Dashboard = () => {
     loading,
     error,
     updateAnnotation,
-    deleteAnnotation,
+    // deleteAnnotation,
+    requestDeletion ,
   } = useAnnotations();
 
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -49,16 +52,38 @@ const Dashboard = () => {
     }
   };
 
-  const handleConfirmDelete = async () => {
+  // const handleConfirmDelete = async () => {
+  //   setActionLoading(true);
+  //   const result = await deleteAnnotation(selectedAnnotation.id);
+  //   setActionLoading(false);
+
+  //   if (result.success) {
+  //     setDeleteModalOpen(false);
+  //     setSelectedAnnotation(null);
+  //   } else {
+  //     alert('Erreur lors de la suppression');
+  //   }
+  // };
+  const handleConfirmDelete = async (reason, details) => {
     setActionLoading(true);
-    const result = await deleteAnnotation(selectedAnnotation.id);
+    
+    const result = await requestDeletion(
+      selectedAnnotation.id,
+      reason,
+      details
+    );
+    
     setActionLoading(false);
 
     if (result.success) {
+      toast.success(
+        '✅ Demande de suppression envoyée à l\'administrateur',
+        { duration: 5000 }
+      );
       setDeleteModalOpen(false);
       setSelectedAnnotation(null);
     } else {
-      alert('Erreur lors de la suppression');
+      toast.error(`❌ ${result.error}`);
     }
   };
 
@@ -82,6 +107,22 @@ const Dashboard = () => {
     );
   }
 
+//   /// ✅ CALCULER LA DURÉE EN FORMAT CHRONOMÈTRE (01h 05min 09s)
+const totalSeconds = stats?.statistics?.total_time_seconds || 0;
+// const totalSeconds = stats?.statistics?.total_time_seconds || 0;
+
+// const formatDuration = (seconds) => {
+//   const hrs = Math.floor(seconds / 3600);
+//   const mins = Math.floor((seconds % 3600) / 60);
+//   const secs = Math.floor(seconds % 60);
+
+//   const paddedHrs = String(hrs).padStart(2, '0');
+//   const paddedMins = String(mins).padStart(2, '0');
+//   const paddedSecs = String(secs).padStart(2, '0');
+
+//   return `${paddedHrs}h ${paddedMins}min ${paddedSecs}s`;
+// };
+
   return (
     <DashboardLayout>
       {/* Section Statistiques */}
@@ -98,7 +139,9 @@ const Dashboard = () => {
           />
           <StatsCard
             title="DURÉE TOTALE"
-            value={`${stats?.statistics.total_time_hours || 0} h ${Math.floor((stats?.statistics.total_time_hours % 1) * 60) || 0} min`}
+            // value={`${stats?.statistics.total_time_hours || 0} h ${Math.floor((stats?.statistics.total_time_hours % 1) * 60) || 0} min`}
+            // value={formatDuration(totalSeconds)}
+            value={totalSeconds}
             icon={FiClock}
             color="green"
           />
@@ -132,10 +175,17 @@ const Dashboard = () => {
         onSave={handleSaveEdit}
       />
 
-      <DeleteConfirmModal
+      {/* <DeleteConfirmModal
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
         onConfirm={handleConfirmDelete}
+        loading={actionLoading}
+      /> */}
+      {/* ✅ PASSER reason ET details AU MODAL */}
+      <DeleteConfirmModal
+        isOpen={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        onConfirm={handleConfirmDelete}  // Maintenant reçoit (reason, details)
         loading={actionLoading}
       />
     </DashboardLayout>

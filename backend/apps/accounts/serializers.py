@@ -5,43 +5,6 @@ from .models import CustomUser
 from django.core.exceptions import ValidationError
 
 
-# class RegisterSerializer(serializers.ModelSerializer):
-#     password = serializers.CharField(write_only=True, min_length=8)
-#     confirm_password = serializers.CharField(write_only=True)
-
-#     class Meta:
-#         model = CustomUser
-#         fields = [
-#             'email', 'nom', 'prenom', 'age', 'region',
-#             'etablissement',  # ✅ Pas dans required
-#             'accent', 'password', 'confirm_password'
-#         ]
-
-#     def validate(self, data):
-#         if data['password'] != data['confirm_password']:
-#             raise serializers.ValidationError(
-#                 {"confirm_password": "Les mots de passe ne correspondent pas."}
-#             )
-#         return data
-
-#     def create(self, validated_data):
-#         validated_data.pop('confirm_password')
-        
-#         # ✅ Établissement peut être vide
-#         etablissement = validated_data.get('etablissement', '')
-        
-#         user = CustomUser.objects.create_user(
-#             email=validated_data['email'],
-#             nom=validated_data['nom'],
-#             prenom=validated_data['prenom'],
-#             age=validated_data['age'],
-#             region=validated_data['region'],
-#             etablissement=etablissement,  # ✅ Peut être vide
-#             accent=validated_data['accent'],
-#             password=validated_data['password'],
-#         )
-        
-#         return user
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)

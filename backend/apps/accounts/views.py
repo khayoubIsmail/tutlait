@@ -20,31 +20,8 @@ from django.core.mail import send_mail
 from django.conf import settings
 import secrets
 
-# class RegisterView(APIView):
-#     permission_classes = [AllowAny]
-
-#     def post(self, request):
-#         serializer = RegisterSerializer(data=request.data)
-
-#         if serializer.is_valid():
-#             user = serializer.save()
-            
-#             # ✅ ENVOYER L'EMAIL DE VÉRIFICATION
-#             try:
-#                 send_verification_email(user)
-#             except Exception as e:
-#                 # Si l'envoi échoue, log l'erreur mais ne bloque pas l'inscription
-#                 print(f"Erreur envoi email: {e}")
-            
-#             # NE PAS générer de tokens tout de suite
-#             # L'utilisateur doit d'abord vérifier son email
-            
-#             return Response({
-#                 'message': 'Compte créé avec succès. Veuillez vérifier votre email pour activer votre compte.',
-#                 'email': user.email,
-#             }, status=status.HTTP_201_CREATED)
-
-#         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+from django.utils import timezone
+from datetime import timedelta
 
 
 class RegisterView(APIView):

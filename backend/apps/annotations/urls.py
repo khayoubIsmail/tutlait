@@ -2,6 +2,7 @@
 from django.urls import path
 from . import views, stats_views
 
+
 urlpatterns = [
     # ── Tâches (récupérer audio/texte depuis la BDD) ──────────────
     path('tasks/audio-to-text/next/', views.GetAudioTaskView.as_view(), name='get-audio-task'),
@@ -18,4 +19,11 @@ urlpatterns = [
     # ── Statistiques ───────────────────────────────────────────────
     path('stats/me/', stats_views.MyStatsView.as_view(), name='stats-me'),
     path('stats/leaderboard/', stats_views.LeaderboardView.as_view(), name='stats-leaderboard'),
+
+    #--- suprimer ses annotations -----------------------------------
+    path(
+        '<int:annotation_id>/request-deletion/',
+        views.RequestAnnotationDeletionView.as_view(),
+        name='request-annotation-deletion'
+    ),
 ]

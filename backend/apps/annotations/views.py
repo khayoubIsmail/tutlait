@@ -9,6 +9,9 @@ from rest_framework.permissions import IsAuthenticated
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 
+from django.core.mail import send_mail
+from django.conf import settings
+
 from apps.accounts.models import Annotation, AudioSample, TextSample
 from .serializers import (
     AnnotationSerializer,
@@ -320,7 +323,10 @@ class AnnotationDetailView(APIView):
     
 
 class RequestAnnotationDeletionView(APIView):
-    """Demander la suppression d'une annotation."""
+    """
+    POST /api/annotations/<id>/request-deletion/
+    Envoie une demande de suppression par email à l'admin.
+    """
     permission_classes = [IsAuthenticated]
 
     def post(self, request, annotation_id):
@@ -335,24 +341,96 @@ class RequestAnnotationDeletionView(APIView):
         reason = request.data.get('reason')
         details = request.data.get('details', '')
         
+        # Valider la raison
         if reason not in ['confidential', 'error']:
             return Response(
                 {'error': 'Raison invalide.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        # Créer la demande
-        DeletionRequest.objects.create(
-            annotation=annotation,
-            user=request.user,
-            reason=reason,
-            details=details
-        )
+        # Formater la raison en français
+        reason_text = {
+            'confidential': 'Informations confidentielles',
+            'error': 'Annotation incorrecte'
+        }[reason]
         
-        # Marquer l'annotation comme "en attente de suppression"
-        # (tu peux ajouter un champ `deletion_pending` au modèle Annotation)
+        # ✅ ENVOYER L'EMAIL À L'ADMIN
+        subject = f"[ASR Annotation] Demande de suppression - Annotation #{annotation.id}"
         
-        return Response(
-            {'message': 'Demande de suppression envoyée à l\'administrateur.'},
-            status=status.HTTP_200_OK
-        )
+        message = f"""
+Bonjour Admin,
+
+Un utilisateur a demandé la suppression d'une annotation.
+
+═══════════════════════════════════════
+INFORMATIONS UTILISATEUR
+═══════════════════════════════════════
+Nom : {request.user.get_full_name()}
+Email : {request.user.email}
+Région : {request.user.region}
+Accent : {request.user.accent}
+
+═══════════════════════════════════════
+INFORMATIONS ANNOTATION
+═══════════════════════════════════════
+ID Annotation : {annotation.id}
+Type : {annotation.get_annotation_type_display()}
+Date de création : {annotation.created_at.strftime('%d/%m/%Y %H:%M')}
+
+═══════════════════════════════════════
+RAISON DE SUPPRESSION
+═══════════════════════════════════════
+Raison : {reason_text}
+Détails : {details if details else 'Aucun détail fourni'}
+
+═══════════════════════════════════════
+CONTENU DE L'ANNOTATION
+═══════════════════════════════════════
+"""
+        
+        # Ajouter le texte annoté
+        if annotation.annotation_type == 'audio_to_text':
+            message += f"Texte annoté : {annotation.annotated_text}\n"
+            if annotation.audio_sample:
+                message += f"Audio source : {annotation.audio_sample.file_path.name}\n"
+        else:
+            if annotation.text_sample:
+                message += f"Texte source : {annotation.text_sample.content}\n"
+            if annotation.annotated_audio:
+                message += f"Audio annoté : {annotation.annotated_audio.name}\n"
+        
+        message += f"""
+═══════════════════════════════════════
+ACTIONS À PRENDRE
+═══════════════════════════════════════
+Pour supprimer cette annotation, connectez-vous à l'admin Django,
+
+Vérifiez la raison et supprimez l'annotation si justifiée.
+
+---
+Cet email a été envoyé automatiquement par la plateforme ASR Annotation.
+        """
+        
+        try:
+            send_mail(
+                subject,
+                message,
+                settings.DEFAULT_FROM_EMAIL,
+                ['asrannotation@gmail.com'],  # ✅ EMAIL DE L'ADMIN
+                fail_silently=False,
+            )
+            
+            return Response(
+                {
+                    'message': 'Demande de suppression envoyée à l\'administrateur. '
+                               'Vous recevrez une confirmation par email.'
+                },
+                status=status.HTTP_200_OK
+            )
+            
+        except Exception as e:
+            print(f"Erreur envoi email: {e}")
+            return Response(
+                {'error': 'Erreur lors de l\'envoi de la demande.'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
