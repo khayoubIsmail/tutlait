@@ -403,7 +403,8 @@ CONTENU DE L'ANNOTATION
 ═══════════════════════════════════════
 ACTIONS À PRENDRE
 ═══════════════════════════════════════
-Pour supprimer cette annotation, connectez-vous à l'admin Django,
+Pour supprimer cette annotation, connectez-vous à l'admin Django:
+http://127.0.0.1:8000/admin/
 
 Vérifiez la raison et supprimez l'annotation si justifiée.
 
