@@ -1,0 +1,14 @@
+asgiref==3.11.1
+Django==4.2.9
+django-cors-headers==4.3.1
+djangorestframework==3.14.0
+djangorestframework-simplejwt==5.3.1
+django-rest-auth
+django-allauth
+pillow==10.2.0
+psycopg2-binary==2.9.9
+PyJWT==2.11.0
+python-dotenv==1.0.0
+pytz==2025.2
+sqlparse==0.5.5
+tzdata==2025.3
